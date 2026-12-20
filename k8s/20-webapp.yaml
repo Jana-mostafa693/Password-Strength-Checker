@@ -1,0 +1,61 @@
+# The application: a Deployment with 2 replicas + a NodePort Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: passcheck-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: passcheck
+  template:
+    metadata:
+      labels:
+        app: passcheck
+    spec:
+      containers:
+        - name: passcheck
+          image: passcheck:1.0            # loaded into minikube with: minikube image load passcheck:1.0
+          imagePullPolicy: IfNotPresent   # use the loaded image, do not try to download it
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: passcheck-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: passcheck-secret
+                  key: DB_PASSWORD
+          readinessProbe:                 # "ready for visitors?"  (needs the database)
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:                  # "still alive?"  (does not touch the database)
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: passcheck-service
+spec:
+  type: NodePort
+  selector:
+    app: passcheck                        # must match the Pod label above exactly
+  ports:
+    - port: 8000                          # the Service's own port inside the cluster
+      targetPort: 8000                    # the container port
+      nodePort: 30080                     # the port opened on the node (30000-32767)

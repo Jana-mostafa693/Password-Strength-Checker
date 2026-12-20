@@ -1,0 +1,21 @@
+model,measure,run,value,unit,command_used,notes
+vm,time_to_ready,mean (n=3),0.36-0.41,s,systemctl restart passcheck,Range of 3 service restarts (no single mean recorded); full VM boot ~13 s
+vm,disk_used,1,22,GB,df -h /,Whole VM disk: 42% of 56 GB used
+vm,memory_idle,1,1125,MiB,,"Total VM used; passcheck 96.5 MiB, nginx 5.1 MiB"
+vm,behaviour_when_stopped,1,recovered in 0.35 s,,kill -9 (SIGKILL),systemd Restart=on-failure restarted the service; DB intact
+vm,four_copies_effort,1,7 steps / 4-5 min,steps/minutes,,"4 Gunicorn processes (ports 8001-8004), Nginx upstream, test and reload"
+containers,time_to_ready,mean (n=3),6.82,s,docker compose up -d,Range 6.80-6.85 s
+containers,disk_used,1,522.34,MB,,App image 167 MB + db 307 MB + volume 48.34 MB
+containers,memory_idle,1,83.11,MiB,,App 62.54 MiB + db 20.57 MiB
+containers,behaviour_when_stopped,1,did NOT recover within 90 s,,docker kill,No restart policy set; DB volume intact
+containers,four_copies_effort,1,3-4 steps / 2-3 min,steps/minutes,docker compose up -d --scale app=4,"Remove fixed container_name and host port, add a reverse proxy to expose one endpoint"
+kubernetes,time_to_ready,mean (n=3),7.01-7.05,s,kubectl apply -f k8s/20-webapp.yaml (recreate),Mean reported as 7.01-7.05 s; range 6.22-7.82 s. CHECK the exact mean against raw runs
+kubernetes,disk_used,1,24,GB,df -h (inside minikube node),44% of 56 GB /dev/sda1
+kubernetes,memory_idle,1,157-160,MiB,kubectl top pods,passcheck 124-129 MiB + postgres 31-32 MiB; minikube cluster total 1.59-1.63 GiB
+kubernetes,behaviour_when_stopped,1,no downtime observed within 90 s,,kubectl delete pod passcheck-deployment-74574ccd54-dhrz4,ReplicaSet replaced the Pod in under 19 s
+kubernetes,four_copies_effort,1,1 command / <1 s,steps/minutes,kubectl scale deployment passcheck-deployment --replicas=4,4 Pods 1/1 Running
+hybrid,time_to_ready,mean (n=3),7.00,s,,Range 6.57-7.47 s
+hybrid,disk_used,1,9.8,GB,df -h (mint-db /dev/sda3),"55% of 20 GB on mint-db, plus 24 GB minikube node"
+hybrid,memory_idle,1,130,MiB,,App Pods 67+63 MiB; plus minikube 1.678 GiB and mint-db 1075 MiB
+hybrid,behaviour_when_stopped,1,no downtime observed within 90 s,,kubectl delete pods (all passcheck-hybrid Pods),Pods recreated 1/1 Running in 24 s; 23 rows intact on mint-db
+hybrid,four_copies_effort,1,1 command,steps/minutes,kubectl scale deployment passcheck-hybrid-deployment --replicas=4,4 Pods 1/1 Running

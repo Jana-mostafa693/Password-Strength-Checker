@@ -1,0 +1,61 @@
+# Hybrid: the application runs as Pods in Kubernetes (same image as Stage 2/3), the database is on the VM.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: passcheck-hybrid-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: passcheck-hybrid
+  template:
+    metadata:
+      labels:
+        app: passcheck-hybrid
+    spec:
+      containers:
+        - name: passcheck
+          image: passcheck:1.0            # already loaded into minikube in Stage 3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: passcheck-hybrid-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: passcheck-hybrid-secret
+                  key: DB_PASSWORD
+          readinessProbe:                 # needs the VM database: if the VM is down the Pods become NotReady
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:                  # does not touch the database: a database outage never kills the Pods
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: passcheck-hybrid-service
+spec:
+  type: NodePort
+  selector:
+    app: passcheck-hybrid
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30090

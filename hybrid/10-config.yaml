@@ -1,0 +1,11 @@
+# Settings for the hybrid deployment. The password is NOT here: it is in the Secret "passcheck-hybrid-secret".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: passcheck-hybrid-config
+data:
+  ENV_NAME: "hybrid"
+  DB_HOST: "vm-db"            # resolves to the VM through 00-vm-db.yaml
+  DB_PORT: "5432"
+  DB_NAME: "passcheck"
+  DB_USER: "passcheck"

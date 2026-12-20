@@ -1,0 +1,12 @@
+# ConfigMap: ordinary (non-secret) settings, kept outside the image.
+# The password is NOT here: it lives in the Secret "passcheck-secret" (created with kubectl, never committed).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: passcheck-config
+data:
+  ENV_NAME: "kubernetes"
+  DB_HOST: "postgres-service"   # the Service name of the database (see 10-postgres.yaml)
+  DB_PORT: "5432"
+  DB_NAME: "passcheck"
+  DB_USER: "passcheck"
